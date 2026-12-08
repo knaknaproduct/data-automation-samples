@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Калькулятор ремонта</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#f3f1ec;--card:#fff;--ink:#1d1f23;--mute:#6b6f76;--line:#e4e1da;--acc:#e8572a;--acc2:#fff1eb}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:Manrope,system-ui,sans-serif;background:var(--bg);color:var(--ink);padding:32px 16px}
+  .demo-note{max-width:980px;margin:0 auto 14px;font-size:13px;color:var(--mute)}
+  .calc{max-width:980px;margin:0 auto;background:var(--card);border-radius:22px;box-shadow:0 20px 50px rgba(0,0,0,.07);display:grid;grid-template-columns:1.35fr 1fr;overflow:hidden}
+  .form{padding:32px}
+  h1{font-size:26px;font-weight:800;line-height:1.15}
+  .lead{color:var(--mute);margin:8px 0 24px;font-size:15px}
+  .q{margin-bottom:22px}
+  .q>label,.q>.lbl{display:block;font-weight:700;font-size:14px;margin-bottom:10px}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .seg input{position:absolute;opacity:0}
+  .seg label{display:block;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;cursor:pointer;font-size:14px;font-weight:600;transition:.15s}
+  .seg label small{display:block;color:var(--mute);font-weight:500;font-size:12px;margin-top:2px}
+  .seg input:checked+label{border-color:var(--acc);background:var(--acc2)}
+  .seg input:focus-visible+label{outline:2px solid var(--acc);outline-offset:2px}
+  .range{display:flex;align-items:center;gap:14px}
+  input[type=range]{flex:1;accent-color:var(--acc)}
+  .num{width:84px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;font-weight:700;text-align:right}
+  .chk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .chk label{display:flex;gap:9px;align-items:center;font-size:14px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}
+  .chk input{accent-color:var(--acc);width:17px;height:17px}
+  .side{background:#1d1f23;color:#fff;padding:32px;display:flex;flex-direction:column}
+  .side .cap{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#a9adb5;font-weight:700}
+  .total{font-size:44px;font-weight:800;margin:6px 0 2px;letter-spacing:-.02em}
+  .per{color:#a9adb5;font-size:14px}
+  .rows{margin:22px 0;display:flex;flex-direction:column;gap:9px;font-size:14px}
+  .rows div{display:flex;justify-content:space-between;border-bottom:1px dashed #3a3d44;padding-bottom:8px}
+  .rows span:last-child{font-weight:700}
+  .term{font-size:14px;color:#d6d8dc;margin-bottom:18px}
+  .btn{margin-top:auto;background:var(--acc);color:#fff;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+  .btn:hover{filter:brightness(1.07)}
+  .lead-form{display:none;flex-direction:column;gap:10px;margin-top:auto}
+  .lead-form input{padding:13px 14px;border-radius:12px;border:0;font:inherit}
+  .ok{display:none;margin-top:auto;background:#24402f;border-radius:14px;padding:16px;font-weight:600}
+  /* всплывающее окно с таймером */
+  .pop-bg{position:fixed;inset:0;background:rgba(20,20,24,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+  .pop{background:#fff;border-radius:22px;max-width:400px;width:100%;padding:28px;position:relative;text-align:center;animation:up .35s ease}
+  @keyframes up{from{transform:translateY(20px);opacity:0}}
+  .pop .x{position:absolute;right:14px;top:10px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--mute)}
+  .pop .badge{display:inline-block;background:var(--acc2);color:var(--acc);font-weight:800;border-radius:99px;padding:6px 12px;font-size:13px}
+  .pop h2{font-size:22px;margin:12px 0 6px}
+  .pop p{color:var(--mute);font-size:14px}
+  .timer{display:flex;justify-content:center;gap:8px;margin:18px 0}
+  .timer b{background:#1d1f23;color:#fff;font-size:28px;border-radius:12px;padding:8px 12px;min-width:62px}
+  .timer i{font-style:normal;font-size:28px;font-weight:800;align-self:center}
+  @media (max-width:760px){.calc{grid-template-columns:1fr}.seg{grid-template-columns:1fr}.chk{grid-template-columns:1fr}.form,.side{padding:22px}}
+</style>
+</head>
+<body>
+<p class="demo-note">Демо-виджет. Цены условные, вставляется на любой сайт (Tilda, WordPress, HTML) одним блоком кода.</p>
+<section class="calc" aria-label="Калькулятор стоимости ремонта">
+  <div class="form">
+    <h1>Рассчитайте стоимость ремонта за 1 минуту</h1>
+    <p class="lead">Цена меняется сразу, без звонков и ожидания сметы</p>
+
+    <div class="q"><span class="lbl">Тип ремонта</span>
+      <div class="seg" id="type">
+        <div><input type="radio" name="t" id="t1" value="3500"><label for="t1">Косметический<small>от 3 500 ₽/м²</small></label></div>
+        <div><input type="radio" name="t" id="t2" value="7000" checked><label for="t2">Капитальный<small>от 7 000 ₽/м²</small></label></div>
+        <div><input type="radio" name="t" id="t3" value="12000"><label for="t3">Дизайнерский<small>от 12 000 ₽/м²</small></label></div>
+      </div>
+    </div>
+
+    <div class="q"><label for="area">Площадь квартиры, м²</label>
+      <div class="range"><input type="range" id="area" min="20" max="200" value="54"><input class="num" id="areaN" type="number" min="20" max="200" value="54" aria-label="Площадь, м²"></div>
+    </div>
+
+    <div class="q"><span class="lbl">Тип дома</span>
+      <div class="seg">
+        <div><input type="radio" name="h" id="h1" value="1" checked><label for="h1">Вторичка</label></div>
+        <div><input type="radio" name="h" id="h2" value="0.9"><label for="h2">Новостройка</label></div>
+        <div><input type="radio" name="h" id="h3" value="1.15"><label for="h3">Старый фонд</label></div>
+      </div>
+    </div>
+
+    <div class="q"><span class="lbl">Дополнительно</span>
+      <div class="chk" id="extra">
+        <label><input type="checkbox" value="45000" data-n="Демонтаж и вывоз мусора">Демонтаж и вывоз</label>
+        <label><input type="checkbox" value="60000" data-n="Замена электрики">Замена электрики</label>
+        <label><input type="checkbox" value="55000" data-n="Разводка сантехники">Сантехника</label>
+        <label><input type="checkbox" value="900" data-per="1" data-n="Дизайн-проект">Дизайн-проект</label>
+      </div>
+    </div>
+  </div>
+
+  <aside class="side" aria-live="polite">
+    <span class="cap">Предварительная стоимость</span>
+    <div class="total" id="total">0 ₽</div>
+    <div class="per" id="per"></div>
+    <div class="rows" id="rows"></div>
+    <div class="term" id="term"></div>
+    <button class="btn" id="go">Получить точную смету</button>
+    <form class="lead-form" id="lf">
+      <input required name="name" placeholder="Ваше имя" autocomplete="name">
+      <input required name="phone" type="tel" placeholder="+7 (___) ___-__-__" autocomplete="tel">
+      <button class="btn">Отправить расчёт</button>
+    </form>
+    <div class="ok" id="ok">Спасибо! Расчёт отправлен, перезвоним в течение 15 минут.</div>
+  </aside>
+</section>
+
+<div class="pop-bg" id="pop" role="dialog" aria-modal="true" aria-labelledby="popT">
+  <div class="pop">
+    <button class="x" id="popX" aria-label="Закрыть">×</button>
+    <span class="badge">Только сегодня</span>
+    <h2 id="popT">Дизайн-проект в подарок</h2>
+    <p>При заказе капитального ремонта до конца акции</p>
+    <div class="timer"><b id="mm">15</b><i>:</i><b id="ss">00</b></div>
+    <button class="btn" id="popGo" style="width:100%">Забрать подарок</button>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s), fmt = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+const area = $('#area'), areaN = $('#areaN');
+function calc(){
+  const a = Math.min(200, Math.max(20, +areaN.value || 20));
+  const base = +document.querySelector('[name=t]:checked').value;
+  const k = +document.querySelector('[name=h]:checked').value;
+  const work = base * a * k;
+  let sum = work, rows = [['Работы', work]];
+  document.querySelectorAll('#extra input:checked').forEach(c => {
+    const v = c.dataset.per ? +c.value * a : +c.value; sum += v; rows.push([c.dataset.n, v]);
+  });
+  $('#total').textContent = fmt(sum);
+  $('#per').textContent = '≈ ' + fmt(sum / a) + ' за м²';
+  $('#rows').innerHTML = rows.map(r => `<div><span>${r[0]}</span><span>${fmt(r[1])}</span></div>`).join('');
+  $('#term').textContent = 'Срок: ' + Math.ceil(a / (base > 7000 ? 1.2 : 2)) + ' дней';
+}
+area.oninput = () => { areaN.value = area.value; calc(); };
+areaN.oninput = () => { area.value = areaN.value; calc(); };
+document.querySelectorAll('input').forEach(i => i.addEventListener('change', calc));
+if (location.hash === '#shot') document.querySelectorAll('#extra input').forEach((c, i) => c.checked = i < 2);
+calc();
+$('#go').onclick = () => { $('#go').style.display = 'none'; $('#lf').style.display = 'flex'; $('#lf input').focus(); };
+$('#lf').onsubmit = e => { e.preventDefault(); $('#lf').style.display = 'none'; $('#ok').style.display = 'block'; };
+
+// всплывающее окно через 4 секунды, таймер 15 минут
+let left = 15 * 60, timer;
+const pop = $('#pop'), close = () => { pop.style.display = 'none'; clearInterval(timer); };
+setTimeout(() => {
+  pop.style.display = 'flex';
+  timer = setInterval(() => {
+    left = Math.max(0, left - 1);
+    $('#mm').textContent = String(Math.floor(left / 60)).padStart(2, '0');
+    $('#ss').textContent = String(left % 60).padStart(2, '0');
+    if (!left) close();
+  }, 1000);
+}, location.hash === '#popup' ? 0 : location.hash === '#shot' ? 9e9 : 4000);
+$('#popX').onclick = close;
+pop.onclick = e => { if (e.target === pop) close(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+$('#popGo').onclick = () => { close(); document.getElementById('t2').checked = true; document.querySelector('[data-per]').checked = true; calc(); $('#go').click(); };
+</script>
+</body>
+</html>
